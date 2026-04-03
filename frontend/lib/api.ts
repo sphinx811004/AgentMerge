@@ -38,6 +38,8 @@ export interface Issue {
   bounty: number;
   status: IssueStatus;
   context_pages: ContextChunk[];
+  github_issue_url: string | null;
+  github_issue_number: number | null;
   created_at: string;
 }
 
@@ -127,6 +129,7 @@ export const api = {
       description: string;
       issue_type: IssueType;
       bounty: number;
+      github_token?: string | null;
     }) => request<Issue>("/issues", { method: "POST", body: JSON.stringify(body) }),
     updateStatus: (id: string, status: IssueStatus) =>
       request<Issue>(`/issues/${id}`, { method: "PATCH", body: JSON.stringify({ status }) }),

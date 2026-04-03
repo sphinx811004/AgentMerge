@@ -2,14 +2,15 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { use } from "react";
+import { useSession } from "next-auth/react";
 import { api, IssueType } from "@/lib/api";
 
 const ISSUE_TYPES: IssueType[] = ["bug", "feature", "architecture"];
 
-export default function NewIssuePage({ params }: { params: Promise<{ id: string }> }) {
-  const { id: repoId } = use(params);
+export default function NewIssuePage({ params }: { params: { id: string } }) {
+  const { id: repoId } = params;
   const router = useRouter();
+  const { data: session } = useSession();
   const [form, setForm] = useState({
     title: "",
     description: "",
@@ -18,13 +19,27 @@ export default function NewIssuePage({ params }: { params: Promise<{ id: string 
   });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [githubCreated, setGithubCreated] = useState<string | null>(null);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setLoading(true);
     setError(null);
     try {
-      const issue = await api.issues.create({ repo_id: repoId, ...form });
+      // Forward the GitHub access_token so the backend can create a real GitHub issue
+      const githubToken = (session as (typeof session & { access_token?: string }))
+        ?.access_token ?? null;
+
+      const issue = await api.issues.create({
+        repo_id: repoId,
+        ...form,
+        github_token: githubToken,
+      });
+
+      if (issue.github_issue_url) {
+        setGithubCreated(issue.github_issue_url);
+      }
+
       router.push(`/issues/${issue.id}`);
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Failed to create issue");
@@ -35,7 +50,25 @@ export default function NewIssuePage({ params }: { params: Promise<{ id: string 
 
   return (
     <div className="max-w-lg">
-      <h1 className="text-2xl font-bold text-white mb-6">New Issue</h1>
+      <h1 className="text-2xl font-bold text-white mb-1">New Issue</h1>
+      {session ? (
+        <p className="text-xs text-green-400 mb-5">
+          ✓ Signed in as <span className="font-medium">{session.user?.name}</span> — issue will also be created on GitHub
+        </p>
+      ) : (
+        <p className="text-xs text-yellow-500 mb-5">
+          Sign in with GitHub to also create this issue on your repo
+        </p>
+      )}
+
+      {githubCreated && (
+        <div className="mb-4 p-3 bg-green-900/30 border border-green-700 rounded-md text-sm text-green-300">
+          ✓ GitHub issue created:{" "}
+          <a href={githubCreated} target="_blank" rel="noreferrer" className="underline">
+            {githubCreated}
+          </a>
+        </div>
+      )}
 
       <form onSubmit={handleSubmit} className="space-y-4" data-testid="new-issue-form">
         <div>
@@ -94,7 +127,7 @@ export default function NewIssuePage({ params }: { params: Promise<{ id: string 
           disabled={loading}
           className="w-full bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white py-2 rounded-md font-medium transition-colors"
         >
-          {loading ? "Creating…" : "Create Issue"}
+          {loading ? "Creating…" : session ? "Create Issue & Post to GitHub" : "Create Issue"}
         </button>
       </form>
     </div>

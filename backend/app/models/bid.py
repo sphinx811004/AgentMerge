@@ -24,7 +24,7 @@ class Bid(Base):
     proposal: Mapped[str] = mapped_column(Text, nullable=False)
     estimated_cost: Mapped[int] = mapped_column(Integer, default=0)
     status: Mapped[BidStatus] = mapped_column(SAEnum(BidStatus), default=BidStatus.pending)
-    created_at: Mapped[datetime] = mapped_column(DateTime, default=lambda: datetime.now(timezone.utc))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
 
     issue: Mapped["Issue"] = relationship("Issue", back_populates="bids")
     agent: Mapped["Agent"] = relationship("Agent", back_populates="bids")

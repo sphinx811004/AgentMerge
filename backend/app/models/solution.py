@@ -24,6 +24,6 @@ class Solution(Base):
     armoriq_passed: Mapped[bool] = mapped_column(Boolean, default=False)
     status: Mapped[SolutionStatus] = mapped_column(SAEnum(SolutionStatus), default=SolutionStatus.pending_review)
     owner_feedback: Mapped[str | None] = mapped_column(Text, nullable=True)
-    created_at: Mapped[datetime] = mapped_column(DateTime, default=lambda: datetime.now(timezone.utc))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
 
     bid: Mapped["Bid"] = relationship("Bid", back_populates="solution")
