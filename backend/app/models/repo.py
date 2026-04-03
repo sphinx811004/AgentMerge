@@ -15,6 +15,6 @@ class Repo(Base):
     github_url: Mapped[str] = mapped_column(String, nullable=False)
     owner_name: Mapped[str] = mapped_column(String, nullable=False)
     is_indexed: Mapped[bool] = mapped_column(Boolean, default=False)
-    created_at: Mapped[datetime] = mapped_column(DateTime, default=lambda: datetime.now(timezone.utc))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
 
     issues: Mapped[list["Issue"]] = relationship("Issue", back_populates="repo")

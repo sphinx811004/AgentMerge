@@ -1,12 +1,11 @@
 "use client";
 
 import useSWR from "swr";
-import { use } from "react";
 import { api, Issue, Bid } from "@/lib/api";
 import IssueBidPanel from "@/components/IssueBidPanel";
 
-export default function IssueDetailPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = use(params);
+export default function IssueDetailPage({ params }: { params: { id: string } }) {
+  const { id } = params;
 
   const { data: issue } = useSWR<Issue>(`/issues/${id}`, () => api.issues.get(id));
   const { data: bids, mutate: mutateBids } = useSWR<Bid[]>(

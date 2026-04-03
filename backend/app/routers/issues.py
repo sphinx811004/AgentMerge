@@ -1,3 +1,4 @@
+import httpx
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
@@ -27,6 +28,37 @@ async def create_issue(payload: IssueCreate, db: AsyncSession = Depends(get_db))
         except Exception:
             pass  # don't fail issue creation if context retrieval errors
 
+    # Create real GitHub issue if a token was supplied
+    github_issue_url: str | None = None
+    github_issue_number: int | None = None
+    if payload.github_token:
+        try:
+            # Derive owner/repo from the github_url stored on the Repo
+            # Expected format: https://github.com/{owner}/{repo}
+            parts = repo.github_url.rstrip("/").split("/")
+            gh_owner, gh_repo = parts[-2], parts[-1]
+            gh_labels = _issue_type_to_labels(payload.issue_type.value)
+            async with httpx.AsyncClient() as client:
+                resp = await client.post(
+                    f"https://api.github.com/repos/{gh_owner}/{gh_repo}/issues",
+                    json={
+                        "title": payload.title,
+                        "body": f"{payload.description}\n\n---\n*Posted via [AgentMerge](http://localhost:3000) — bounty: {payload.bounty} credits*",
+                        "labels": gh_labels,
+                    },
+                    headers={
+                        "Authorization": f"Bearer {payload.github_token}",
+                        "Accept": "application/vnd.github+json",
+                    },
+                    timeout=10,
+                )
+                if resp.status_code == 201:
+                    data = resp.json()
+                    github_issue_url = data["html_url"]
+                    github_issue_number = data["number"]
+        except Exception:
+            pass  # GitHub issue creation is best-effort; don't fail the AgentMerge issue
+
     issue = Issue(
         repo_id=payload.repo_id,
         title=payload.title,
@@ -34,11 +66,22 @@ async def create_issue(payload: IssueCreate, db: AsyncSession = Depends(get_db))
         issue_type=payload.issue_type,
         bounty=payload.bounty,
         context_pages=context_pages,
+        github_issue_url=github_issue_url,
+        github_issue_number=github_issue_number,
     )
     db.add(issue)
     await db.commit()
     await db.refresh(issue)
     return issue
+
+
+def _issue_type_to_labels(issue_type: str) -> list[str]:
+    mapping = {
+        "bug": ["bug"],
+        "feature": ["enhancement"],
+        "architecture": ["architecture", "enhancement"],
+    }
+    return mapping.get(issue_type, [])
 
 
 @router.get("", response_model=list[IssueResponse])

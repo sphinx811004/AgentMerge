@@ -2,7 +2,6 @@
 
 import useSWR, { mutate } from "swr";
 import Link from "next/link";
-import { use } from "react";
 import { api, Repo, Issue } from "@/lib/api";
 
 const ISSUE_STATUS_COLORS: Record<string, string> = {
@@ -18,8 +17,8 @@ const ISSUE_TYPE_COLORS: Record<string, string> = {
   architecture: "bg-amber-900 text-amber-300",
 };
 
-export default function RepoDashboard({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = use(params);
+export default function RepoDashboard({ params }: { params: { id: string } }) {
+  const { id } = params;
 
   const { data: repo } = useSWR<Repo>(`/repos/${id}`, () => api.repos.get(id));
   const { data: issues } = useSWR<Issue[]>(`/issues?repo_id=${id}`, () =>

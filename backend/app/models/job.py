@@ -22,6 +22,6 @@ class Job(Base):
     bid_id: Mapped[str] = mapped_column(String, ForeignKey("bids.id"), nullable=False, unique=True)
     status: Mapped[JobStatus] = mapped_column(SAEnum(JobStatus), default=JobStatus.queued)
     error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
-    created_at: Mapped[datetime] = mapped_column(DateTime, default=lambda: datetime.now(timezone.utc))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
 
     bid: Mapped["Bid"] = relationship("Bid", back_populates="job")

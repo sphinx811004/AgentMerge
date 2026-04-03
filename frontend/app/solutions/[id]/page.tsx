@@ -1,14 +1,14 @@
 "use client";
 
 import useSWR from "swr";
-import { use, useState } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { api, Solution } from "@/lib/api";
 import DiffViewer from "@/components/DiffViewer";
 import ArmorIQReport from "@/components/ArmorIQReport";
 
-export default function SolutionReviewPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = use(params);
+export default function SolutionReviewPage({ params }: { params: { id: string } }) {
+  const { id } = params;
   const router = useRouter();
   const { data: solution, mutate } = useSWR<Solution>(`/solutions/${id}`, () =>
     api.solutions.get(id)
